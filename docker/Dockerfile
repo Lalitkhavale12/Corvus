@@ -9,7 +9,8 @@ RUN apt-get update \
 
 # Layer caching: install pinned deps before copying source trees.
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# PyPI can stall on large wheels (xgboost); keep the install retrying.
+RUN pip install --no-cache-dir --timeout 120 --retries 10 -r requirements.txt
 
 COPY api ./api
 COPY src ./src
