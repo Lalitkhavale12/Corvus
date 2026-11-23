@@ -8,9 +8,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Layer caching: install pinned deps before copying source trees.
-COPY requirements.txt .
+COPY requirements.txt security-constraints.txt ./
 # PyPI can stall on large wheels (xgboost); keep the install retrying.
-RUN pip install --no-cache-dir --timeout 120 --retries 10 -r requirements.txt
+# Constrain versions with security-constraints.txt so the image matches CI
+# exactly (CI runs `pip install -r requirements.txt -c security-constraints.txt`).
+RUN pip install --no-cache-dir --timeout 120 --retries 10 -r requirements.txt -c security-constraints.txt
 
 COPY api ./api
 COPY src ./src
