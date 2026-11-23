@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-const PASSWORD = "Verify123!";
+// E2E targets the TEST API/staging stack only — never production.
+// Password comes from the environment (fail closed if unset).
+const PASSWORD = process.env.E2E_PASSWORD;
+if (!PASSWORD) {
+  throw new Error("E2E_PASSWORD must be set to run clinical E2E tests");
+}
 
 let counter = 0;
-// Unique address per run: registration writes to the real Postgres user table.
+// Unique address per run: registration writes to the TEST Postgres user table.
 const uniqueEmail = () => `e2e.${Date.now()}.${counter++}@example.com`;
 
 async function registerPatient(page) {
