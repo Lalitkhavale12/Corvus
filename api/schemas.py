@@ -56,47 +56,58 @@ class CKDRequest(BaseModel):
 
 
 class CKDRequestNative(BaseModel):
-    """23 NHANES-native fields (D-05 native schema for /v2).
+    """37 NHANES 2007-2018 fields (D-05 native schema for /v2).
 
-    The 20 numerics are ``float | None`` so blanks flow to the fitted
-    native pipeline imputers, mirroring ``CKDRequest``. The 3
-    categoricals are NHANES-coded ``Literal`` vocabularies verified
-    against the locked derived CSV (observed codes: RIAGENDR {1,2},
-    DMDEDUC2 {1..5,9}, DIQ010 {1,2,3}),
-    so out-of-vocabulary codes fail fast with an automatic 422 before
-    inference. ``None`` means "not recorded": those rows are imputed like
-    the numerics rather than rejected.
-    No ``ge``/``le`` range bounds per the established raw-extremes
-    rationale.
+    All 37 fields are ``float | None`` so blanks flow to the fitted
+    pipeline imputers, mirroring ``CKDRequest``. No categorical columns
+    remain: the ML file is already one-hot encoded (female, insured,
+    race_eth_*, education_*). Null numerics are imputed like the
+    numerics rather than rejected.
 
-    ``RIDRETH1`` and ``MCQ035`` were removed: both are US-specific and
-    unfillable by a non-NHANES clinician, and the measured cost of
-    dropping them is inside noise (dev dROC -0.0015, holdout -0.0031).
+    Column order matches the trained estimator's ``n_features_in_``
+    (37) exactly, so ``pd.DataFrame([body.model_dump()])[COLUMN_ORDER_V2]``
+    lines up with the pipeline.
+
+    Field names mirror ``data/Prof Data/.../nhanes_ckd_ml.csv``.
     """
 
-    RIDAGEYR: float | None
-    INDFMPIR: float | None
-    LBDSBUSI: float | None
-    LBDSGLSI: float | None
-    LBXSNASI: float | None
-    LBXSKSI: float | None
-    LBDSCASI: float | None
-    LBDSPHSI: float | None
-    LBXHGB: float | None
-    LBXHCT: float | None
-    LBXWBCSI: float | None
-    LBXRBCSI: float | None
-    LBXGH: float | None
-    BMXBMI: float | None
-    BPXOSY1: float | None
-    BPXODI1: float | None
-    LBXRDW: float | None
-    LBDSUASI: float | None
-    LBXSAL: float | None
-    LBXSGTSI: float | None
-    RIAGENDR: Literal[1, 2] | None = None
-    DMDEDUC2: Literal[1, 2, 3, 4, 5, 9] | None = None
-    DIQ010: Literal[1, 2, 3] | None = None
+    age: float | None
+    income_poverty_ratio: float | None
+    bun_mgdl: float | None
+    uric_acid_mgdl: float | None
+    glucose_mgdl: float | None
+    albumin_gdl: float | None
+    total_protein_gdl: float | None
+    globulin_gdl: float | None
+    potassium_mmolL: float | None
+    sodium_mmolL: float | None
+    chloride_mmolL: float | None
+    bicarbonate_mmolL: float | None
+    calcium_mgdl: float | None
+    phosphorus_mgdl: float | None
+    osmolality_mmolkg: float | None
+    cholesterol_mgdl: float | None
+    triglycerides_mgdl: float | None
+    alt_UL: float | None
+    ast_UL: float | None
+    alp_UL: float | None
+    ggt_UL: float | None
+    ldh_UL: float | None
+    bilirubin_mgdl: float | None
+    iron_ugdl: float | None
+    ck_UL: float | None
+    female: float | None
+    insured: float | None
+    race_eth_Mexican_American: float | None
+    race_eth_Non_Hispanic_Black: float | None
+    race_eth_Non_Hispanic_White: float | None
+    race_eth_Other_Hispanic: float | None
+    race_eth_Other_Multiracial: float | None
+    education_9_11th_grade: float | None
+    education_lt_9th_grade: float | None
+    education_College_graduate: float | None
+    education_High_school_GED: float | None
+    education_Some_college: float | None
 
 
 class NativeBatchItem(CKDRequestNative):

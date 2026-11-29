@@ -38,9 +38,11 @@ REGISTERED_MODEL_NAME = "corvus-ckd"
 PIPELINE_ARTIFACT_PATH = "preprocessing/preprocessing_pipeline.joblib"
 # Native pipeline filename is distinct from v1 by 07-01 design; this must
 # track src.training.train_nhanes.NATIVE_PIPELINE_FILENAME (pinned by test).
-V2_PIPELINE_ARTIFACT_PATH = "preprocessing/preprocessing_pipeline_nhanes.joblib"
+# v2 (2007-2018) pipeline is logged under a distinct artifact name by
+# src.training.train_nhanes_2007_2018.
+V2_PIPELINE_ARTIFACT_PATH = "preprocessing/preprocessing_pipeline_nhanes_2007_2018.joblib"
 # Must track src.training.train_nhanes.THRESHOLD_ARTIFACT_PATH/FILENAME.
-V2_THRESHOLD_ARTIFACT_PATH = "evaluation/nhanes_decision_threshold.json"
+V2_THRESHOLD_ARTIFACT_PATH = "evaluation/nhanes_decision_threshold_2007_2018.json"
 # Cut-off used when a run predates threshold selection.
 DEFAULT_DECISION_THRESHOLD = 0.5
 
@@ -127,13 +129,9 @@ def load_serving_artifacts(version: str):
 
 # Native-schema probe literals (verified against the locked derived CSV;
 # handle_unknown="ignore" means the assert checks width, never vocabulary).
-_V2_PROBE_CATEGORICALS = {
-    "RIAGENDR": 1,
-    "RIDRETH1": 1,
-    "DMDEDUC2": 1,
-    "DIQ010": 1,
-    "MCQ035": 1,
-}
+# The 2007-2018 ML file is all-numeric (one-hot encoded), so there are no
+# categorical probe values.
+_V2_PROBE_CATEGORICALS: dict = {}
 
 
 def resolve_v2_version() -> str:

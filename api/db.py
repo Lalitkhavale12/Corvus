@@ -76,45 +76,57 @@ Session = sessionmaker()
 
 
 class PredictionLogV2(Base):
-    """Full v2 prediction record: 23 native fields + outcome + version.
+    """Full v2 prediction record: 37 NHANES 2007-2018 fields + outcome + version.
 
     Separate ``predictions_v2`` table so native rows never touch the v1
     ``predictions`` table (T-07-11); ``PredictionLog`` stays byte-identical
     and ``Base.metadata.create_all`` picks this table up with no
     ``create_tables`` change.
 
-    ``RIDRETH1``/``MCQ035`` stay as nullable columns for rows written
-    before they were dropped from the request schema.
+    All columns are numeric (float | None); the ML file is already
+    one-hot encoded (female, insured, race_eth_*, education_*).
     """
 
     __tablename__ = "predictions_v2"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    RIDAGEYR: Mapped[float | None] = mapped_column(Float, nullable=True)
-    INDFMPIR: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBDSBUSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBDSGLSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXSNASI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXSKSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBDSCASI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBDSPHSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXHGB: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXHCT: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXWBCSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXRBCSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXGH: Mapped[float | None] = mapped_column(Float, nullable=True)
-    BMXBMI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    BPXOSY1: Mapped[float | None] = mapped_column(Float, nullable=True)
-    BPXODI1: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXRDW: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBDSUASI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXSAL: Mapped[float | None] = mapped_column(Float, nullable=True)
-    LBXSGTSI: Mapped[float | None] = mapped_column(Float, nullable=True)
-    RIAGENDR: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    RIDRETH1: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    DMDEDUC2: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    DIQ010: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    MCQ035: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    age: Mapped[float | None] = mapped_column(Float, nullable=True)
+    income_poverty_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bun_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    uric_acid_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    glucose_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    albumin_gdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_protein_gdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    globulin_gdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    potassium_mmolL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sodium_mmolL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chloride_mmolL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bicarbonate_mmolL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    calcium_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    phosphorus_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    osmolality_mmolkg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cholesterol_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    triglycerides_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    alt_UL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ast_UL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    alp_UL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ggt_UL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ldh_UL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bilirubin_mgdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    iron_ugdl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ck_UL: Mapped[float | None] = mapped_column(Float, nullable=True)
+    female: Mapped[float | None] = mapped_column(Float, nullable=True)
+    insured: Mapped[float | None] = mapped_column(Float, nullable=True)
+    race_eth_Mexican_American: Mapped[float | None] = mapped_column(Float, nullable=True)
+    race_eth_Non_Hispanic_Black: Mapped[float | None] = mapped_column(Float, nullable=True)
+    race_eth_Non_Hispanic_White: Mapped[float | None] = mapped_column(Float, nullable=True)
+    race_eth_Other_Hispanic: Mapped[float | None] = mapped_column(Float, nullable=True)
+    race_eth_Other_Multiracial: Mapped[float | None] = mapped_column(Float, nullable=True)
+    education_9_11th_grade: Mapped[float | None] = mapped_column(Float, nullable=True)
+    education_lt_9th_grade: Mapped[float | None] = mapped_column(Float, nullable=True)
+    education_College_graduate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    education_High_school_GED: Mapped[float | None] = mapped_column(Float, nullable=True)
+    education_Some_college: Mapped[float | None] = mapped_column(Float, nullable=True)
     prediction: Mapped[int] = mapped_column(Integer)
     probability: Mapped[float] = mapped_column(Float)
     model_version: Mapped[str] = mapped_column(String(32))

@@ -37,7 +37,7 @@ export function Dashboard() {
   return (
     <ClinicalShell
       title="NHANES Assessment"
-      subtitle="Submit vitals and labs to call /v2/predict (Model v15)"
+      subtitle="Submit vitals and labs to call /v2/predict (Model v21, NHANES 2007-2018)"
       actions={
         <Link to="/history">
           <Button variant="secondary" size="sm">
@@ -52,9 +52,9 @@ export function Dashboard() {
             <p className="text-lg font-bold text-on-surface">
               Welcome, {user?.email?.split("@")[0]}
             </p>
-            <p className="text-sm text-on-surface-variant">
-              Complete the NHANES-native fields for the GradientBoosting serving model.
-            </p>
+              <p className="text-sm text-on-surface-variant">
+                Complete the NHANES 2007-2018 fields for the LightGBM serving model.
+              </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded border border-success-line bg-success-soft px-2 py-1 text-xs font-semibold text-success-ink">
@@ -69,7 +69,7 @@ export function Dashboard() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <StatCard label="Assessments (this session)" value={recent.length} hint="Stored locally until history endpoint ships" />
           <StatCard label="Serving endpoint" value="/v2/predict" hint="POST • JSON • version-stamped" />
-          <StatCard label="Serving model" value={`v${MODEL_VERSION}`} hint="GradientBoosting • NHANES-native" />
+          <StatCard label="Serving model" value={`v${MODEL_VERSION}`} hint="LightGBM • NHANES 2007-2018" />
         </div>
 
         <Card>
@@ -80,9 +80,10 @@ export function Dashboard() {
               </span>
               <div>
                 <h2 className="text-base font-bold text-on-surface">CKD Risk Assessment Form</h2>
-                <p className="text-xs text-on-surface-variant">
-                  Numeric fields accept decimal values. Categorical fields use NHANES codes.
-                </p>
+              <p className="text-xs text-on-surface-variant">
+                All fields accept decimal values. Blank fields are imputed by the
+                serving pipeline.
+              </p>
               </div>
             </div>
           </div>

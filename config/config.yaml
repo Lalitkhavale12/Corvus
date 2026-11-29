@@ -10,25 +10,27 @@ data:
   numeric_cols: ["age", "bp", "sg", "al", "su", "bgr", "bu", "sc", "sod", "pot",
     "hemo", "pcv", "wc", "rc"]
   categorical_cols: ["rbc", "pc", "pcc", "ba", "htn", "dm", "cad", "appet", "pe", "ane"]
-  # Phase 7 NHANES-native keys (additive only — never rename the UCI keys above).
-  # Merged v2 derivation per D-01, unweighted per D-02.
-  nhanes_csv: "data/nhanes/nhanes_ckd_multi.csv"
-  # Forward split: the named SDDSRVYR cycle is held out whole. Set null to
-  # fall back to the locked random split (single-cycle cohorts only).
-  nhanes_holdout_cycle: 12
+  # Phase 7/8 NHANES-native keys (additive only — never rename the UCI keys above).
+  # nhanes_ckd_ml.csv: NHANES 2007-2018, 32,361 rows, 37 leakage-free features.
+  # Temporal split: train 2007-2014, test 2015-2018.
+  nhanes_csv: "data/Prof Data/nhanes_ckd_dataset (1)/nhanes_kidney/nhanes_ckd_ml.csv"
   nhanes_target_column: "ckd"
   nhanes_positive_label: 1
-  nhanes_numeric_cols: ["RIDAGEYR", "INDFMPIR", "LBDSBUSI", "LBDSGLSI",
-    "LBXSNASI", "LBXSKSI", "LBDSCASI", "LBDSPHSI",
-    "LBXHGB", "LBXHCT", "LBXWBCSI", "LBXRBCSI",
-    "LBXGH", "BMXBMI", "BPXOSY1", "BPXODI1",
-    "LBXRDW", "LBDSUASI", "LBXSAL", "LBXSGTSI"]
-  # RIDRETH1 (US race categories) and MCQ035 (US kidney-history item, 81.6%
-  # missing) dropped as unfillable outside NHANES; measured cost is inside
-  # noise (dev dROC -0.0015, holdout dROC -0.0031).
-  nhanes_categorical_cols: ["RIAGENDR", "DMDEDUC2", "DIQ010"]
-  nhanes_quarantine_cols: ["eGFR", "URXUMA", "URXUMS", "URXUCR", "URXCRS", "URDACT",
-    "URDUMALC", "URDUCRLC", "LBXSCR", "LBDSCRSI", "ACR"]
+  nhanes_numeric_cols: ["age", "income_poverty_ratio", "bun_mgdl", "uric_acid_mgdl",
+    "glucose_mgdl", "albumin_gdl", "total_protein_gdl", "globulin_gdl",
+    "potassium_mmolL", "sodium_mmolL", "chloride_mmolL", "bicarbonate_mmolL",
+    "calcium_mgdl", "phosphorus_mgdl", "osmolality_mmolkg", "cholesterol_mgdl",
+    "triglycerides_mgdl", "alt_UL", "ast_UL", "alp_UL", "ggt_UL", "ldh_UL",
+    "bilirubin_mgdl", "iron_ugdl", "ck_UL", "female", "insured",
+    "race_eth_Mexican American", "race_eth_Non-Hispanic Black",
+    "race_eth_Non-Hispanic White", "race_eth_Other Hispanic",
+    "race_eth_Other/Multiracial", "education_9-11th grade",
+    "education_<9th grade", "education_College graduate",
+    "education_High school/GED", "education_Some college"]
+  nhanes_categorical_cols: []
+  # No quarantined columns in the new ML file — creatinine/eGFR/ACR were
+  # already removed at build time (see nhanes_kidney/README.md).
+  nhanes_quarantine_cols: []
   nhanes_holdout_size: 0.2
   nhanes_random_state: 42
   nhanes_cv_folds: 5
@@ -76,7 +78,7 @@ api:
   pinned_version: "9"
   # v2 (NHANES-native challenger) serving slot; empty until the human gate
   # promotes a challenger version (D-04). v1 pin above is untouched.
-  v2_pinned_version: "15"
+  v2_pinned_version: "21"
   # tracking_uri honors MLFLOW_TRACKING_URI env with mlruns fallback (see
   # scripts/promote_production.py and api/model_loader.py); static default here.
   tracking_uri: "mlruns"
