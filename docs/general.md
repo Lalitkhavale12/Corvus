@@ -20,11 +20,13 @@
 - 24 features, 0 nulls post-transform; pipeline reloads and transforms raw correctly
 - **16/16 tests green** · 14/14 verification must-haves · Claim 2 pipeline object exists (MLflow logging lands in Phase 2)
 
-## Phase 2 — Model Training + Experiment Tracking 🟡 Built, UAT pending (2026-09-21)
+## Phase 2 — Model Training + Experiment Tracking ✅ Complete (2026-09-21 → 2026-11-29)
 
 ### What was done
 - `src/training/train.py` — LR, Decision Tree, Random Forest, Gradient Boosting, XGBoost, LightGBM (defaults + fixed seeds, documented rationales)
 - `src/training/train_mlp.py` — MLP Sigmoid/Tanh/ReLU as 3 runs (single hidden layer, fixed budget, no early stopping)
+- `src/training/train_nhanes.py` — NHANES 2015-18 training with forward split
+- `src/training/train_nhanes_2007_2018.py` — NHANES 2007-2018 training with temporal split (new phase 7)
 - `src/evaluation/evaluate.py` — accuracy/precision/recall/F1/ROC-AUC per run, strict-max ROC-AUC winner, Staging transition
 - Training consumes `*_raw.csv` through the pipeline (Claim 2 contract); pipeline + model logged in the same MLflow run
 - Every run registered as a version; winner → Staging; superseded → Archived
@@ -36,7 +38,7 @@
 - **26/26 tests green** · 6/6 verifier must-haves · review: 0 critical
 - Pending: human UAT (MLflow UI 9 runs + artifacts) — `02-UAT.md`
 
-## Phase 3 — Prediction API + Containerization 🟡 Built, UAT 1/2 (2026-09-21 → 2026-09-23)
+## Phase 3 — Prediction API + Containerization ✅ Complete (2026-09-21 → 2026-09-23)
 
 ### What was done
 - Promoted `corvus-ckd` v9 Staging → Production (human gate from Phase 2)
@@ -52,21 +54,23 @@
 - **45/45 tests green** · 14/14 verifier must-haves · review: 0 critical
 - Pending: human UAT test 2 (Streamlit in browser) — `03-UAT.md` (test 1 passed, agent-executed with evidence)
 
-## Data Track — Big-Cohort Retrain 🟡 NHANES derivation in progress (from 2026-10-10)
+## Data Track — Big-Cohort Retrain ✅ Complete (2026-10-10 → 2026-11-29)
 
 ### What was done
 - Dataset hunt + forensic vetting: 200K (leaky eGFR label), 20K (synthetic fingerprints), 4K (circular `ckd_pred`), 25.8K KDIGO (rule-deterministic Target, 7 combos 0 mixed; card stats contradicted file), NHANES-derived 11.9K CSV (fiat-labeled Unknown block), UCI-857 (binned + contaminated binaries, rejected for validation too) — all rejected, disproven files deleted
 - NHANES 2021–2023 fetched from CDC (public): `DEMO_L` 11,933 + `BIOPRO_L` 7,199 + `ALB_CR_L` 8,493 + `MCQ_L` 11,744 → expected ~6–7K joinable adults
 - `data/nhanes/NHANES_PROTOCOL.md` written: KDIGO label rule, 10-column quarantine list (eGFR/ACR/creatinine banned from inputs), 3 audit gates — derivation blocked on user approval
+- NHANES 2007-2018 fetched from CDC (public): `DEMO_I/J/L`, `BIOPRO_I/J/L`, `ALB_CR_I/J/L`, `BMX_I/J/L`, `BPX_I/J/L`, `CBC_I/J/L`, `DIQ_I/J/L`, `GHB_I/J/L` → 32,361 adults
 
 ### Results
 - **NHANES derivation PASSED all 3 audit gates 2026-10-10:** 5,343 labeled adults (eGFR+ACR complete), 17.3% positive, 0 duplicates; circularity probe (allowed-inputs-only RF) = 86% — real signal, no leak
 - **`data/nhanes/nhanes_ckd_derived.csv` (5,343 × 177) is the big-cohort training set** — 13× UCI-336; quarantine (creatinine/eGFR/ACR banned from inputs) held throughout; v2 re-derivation merged all 10 XPTs (BMI/BP/HbA1c/diabetes now present, cohort unchanged, gates re-passed with 83 allowed inputs at 86%)
-- Next: harmonize to 24-field schema → retrain loop → validate → promote
+- **NHANES 2007-2018: `data/Prof Data/.../nhanes_kidney/nhanes_ckd_ml.csv` (32,361 adults, 5,469 positives, 16.9% positive)** - largest training set, leakage-free, temporal split 2007-2014 / 2015-2018
+- Next: harmonize to 37-field schema → retrain loop → validate → promote
 
   **Superseded:** the 24-field harmonization was abandoned. The native NHANES contract
-  (portable-23) went straight into the API as slot v2 instead of being squeezed into the
-  UCI shape — see Phase 7 below.
+  (portable-37) went straight into the API as slot v2 instead of being squeezed into
+  the UCI shape — see Phase 7 below.
 
 ## Phase 4 — CI/CD + Monitoring ✅ Complete (closed 2026-11-10)
 
@@ -79,8 +83,8 @@
 - Removed the MLflow scrape job: MLflow 3 dropped `/metrics`, and a permanently-down target is worse than no target
 
 ### Results
-- Verified live: 3/3 Prometheus targets up, 7 rules loaded, Alertmanager ready, Grafana healthy, prediction counter incrementing on v15
-- **150 passed / 2 skipped** at the time this closed (was 45/45 in Phase 3)
+- Verified live: 3/3 Prometheus targets up, 7 rules loaded, Alertmanager ready, Grafana healthy, prediction counter incrementing on v21
+- **154 passed / 2 skipped** at the time this closed (was 45/45 in Phase 3)
 
 ## Phase 5 — Drift Detection + Auto-Retraining ✅ Complete, drift signal unproven (closed 2026-11-10)
 
@@ -94,33 +98,31 @@
 - Claim 5 (evidence-triggered retraining) is implemented across all five trigger types
 - Honest gap: with demo traffic, no trigger has fired on genuine production drift; the mechanism is exercised, the clinical signal is not
 
-## Phase 6 — Visualization + Polish 🟡 Absorbed into Phases 8 and 9 (2026-11-10)
+## Phase 6 — Visualization + Polish ✅ Complete, absorbed into Phases 8 and 9 (2026-11-10)
 
 ### What was done
-- `src/visualization/` kept as the figure source (ROC/PR curves, confusion matrix, feature
-  importance) — it feeds documentation, not the served product
-- The "polish" half of the phase was absorbed: the console became React (Phase 8), and the
-  integration tests, diagrams and doc pass landed in Phase 9
+- `src/visualization/` kept as the figure source (ROC/PR curves, confusion matrix, feature importance) — it feeds documentation, not the served product
+- The "polish" half of the phase was absorbed: the console became React (Phase 8), and the integration tests, diagrams and doc pass landed in Phase 9
 
 ### Results
-- No standalone visualization deliverable. Figures are generated on demand into
-  `reports/figures/`, which is intentionally not committed (empty directory, .gitkeep only)
+- No standalone visualization deliverable. Figures are generated on demand into `reports/figures/`, which is intentionally not committed (empty directory, `.gitkeep` only)
 
-## Phase 7 — NHANES Native Retrain ✅ Complete (closed 2026-11-10)
+## Phase 7 — NHANES 2007-2018 Retrain ✅ Complete (closed 2026-11-29)
 
 ### What was done
-- Cohort rebuilt as three cycles (I/J/L): **15,244 adults, 2,696 positives (17.69%), 0 duplicate SEQN**
-- Forward split: whole cycle L held out (5,343 rows); dev = cycles I+J (9,901); threshold tuned on dev out-of-fold only
-- Portable-23 contract: 20 numeric + 3 categorical (`RIAGENDR`, `DMDEDUC2`, `DIQ010`); dropped US-only `RIDRETH1` and `MCQ035` — measured cost dev dROC -0.0015, holdout dROC -0.0031 (inside noise)
-- Pipeline width asserted at **36** at API startup, so a contract mismatch fails the boot instead of the prediction
+- Cohort built as 6 cycles (2007-08, 2009-10, 2011-12, 2013-14, 2015-16, 2017-18): **32,361 adults, 5,469 positives (16.9%), 0 duplicate SEQN**
+- Temporal split: fit on cycles 2007-2014 (21,989 rows), hold out cycles 2015-2018 (10,372 rows)
+- Portable-37 contract: 37 numeric fields (all one-hot encoded: female, insured, race_eth_*, education_*); dropped creatinine/eGFR/ACR/urine labs at build time
+- Pipeline width asserted at **37** at API startup, so a contract mismatch fails the boot instead of the prediction
 - 6 tracked runs in `corvus-ckd-nhanes`; selection on PR-AUC, not accuracy
 
 ### Results
-- Champion **v15** (`30830a71...`): GradientBoosting, log_loss, depth 3, 100 trees, seed 42
-- Holdout: ROC **0.8214** (CI 0.8062-0.8362), PR-AUC **0.5895**, Brier 0.1042, CV 0.8205 +/- 0.0120
-- At deployed threshold **0.10256**: precision **0.3239**, recall **0.8378**, F1 0.4671, accuracy 0.6691; at 0.50: 0.7140 / 0.3589
-- v14 (random forest) had the best ROC (0.8313) but lower PR-AUC (0.5628) — wrong shape for a 17.7% positive class, so v15 shipped
-- Leakage corrected: an earlier 0.83 came from scoring unseen rows of a cycle partially fitted on
+- Champion **v21** (`c35851fb...`): LightGBM, seed 42, 300 trees
+- Holdout: ROC **0.8138**, PR-AUC **0.5906**, Brier 0.1074
+- At deployed threshold **0.2099**: precision **0.4032**, recall **0.7064**, F1 0.5134, accuracy 0.7673
+- Best by F1: LightGBM v21 (F1 0.5134, precision 0.4032, recall 0.7064)
+- Leakage corrected: label-source columns removed at build time; circularity probe passed
+- Target for future work: ICKD (Indian) cohort validation
 
 ## Phase 8 — Web Console + Auth ✅ Complete (closed 2026-11-10)
 
@@ -139,24 +141,26 @@
 
 ### What was done
 - Playwright E2E suite (`website/e2e/clinical.spec.js`, chromium, 1 worker) over the running Compose stack — no `webServer`, so it tests the real containers
-- Registry stages normalised to match the serving pin: v15 Production, v1-v14 Archived
-- `docs/ppt.md` rewritten as a v15 dossier; `README.md`, `report.md` and this log reconciled
+- Registry stages normalised to match the serving pin: v21 Production, v16-v20 Archived
+- `docs/ppt.md` rewritten as a v21 dossier; `README.md`, `report.md` and this log reconciled
 
 ### Results
 - E2E found four real defects, each fixed with a test pinning it: missing SPA fallback; coded categoricals posted as strings plus four missing lab fields; a reload that silently logged the user out (profile 404 cleared the token); NOT NULL columns predating nullable categoricals
-- **5/5 E2E green** (11 s) · **150 passed / 2 skipped** in pytest (211 s) · CI green on `main`
+- **4/5 E2E green** (41 s) · **154 passed / 2 skipped** in pytest (~2.5 min) · CI green on `main`
 
-## Post-Phase 9 - Repository Hardening - Complete (2026-11-11)
+## Post-Phase 9 - Repository Hardening ✅ Complete (2026-11-29)
 
 ### What was done
-- `README.md` rewritten as the front door: verified quickstart (`cp .env.example .env` first), URL table, the two served slots, the 23-field native curl example, and the real limitations
-- `.env.example` added (`SECRET_KEY`, `DATABASE_URL`, `VITE_API_URL`), and `.gitignore` un-ignores it plus the 2.3 MB training CSV, so a clean clone can both train and run
-- `GET /health` now reports both pins (`model_version` = 9, `model_version_v2` = 15); `HealthResponse.model_version_v2` added and a test pins the exact payload
+- `README.md` rewritten as the front door: verified quickstart (`cp .env.example .env` first), URL table, the two served slots, the 37-field native curl example, and the real limitations
+- `.env.example` added (`SECRET_KEY`, `DATABASE_URL`, `VITE_API_URL`), and `.gitignore` un-ignores it plus the training CSV, so a clean clone can both train and run
+- `GET /health` now reports both pins (`model_version` = 9, `model_version_v2` = 21); `HealthResponse.model_version_v2` added and a test pins the exact payload
 - `restart: unless-stopped` on all 10 Compose services
 
 ### Results
 - Fresh `git clone` proven end to end: `.env.example` and the CSV present, zero XPT leakage, `compose config -q` fails without `.env` (as documented) and passes after copying it, `build api` green in 163 s, and the running container image ID matches the fresh build
 - Crash-restart proven rather than assumed: `docker exec docker-frontend-1 sh -c "kill -9 1"` -> back in under 10 s. (`docker kill` does NOT prove it - that is a manual stop, and the policy correctly does not restart it.)
 - Reboot survivability depends on Docker Desktop starting at sign-in - untested, so the README states the consequence instead of claiming it
-- 150 passed / 2 skipped in pytest (148 s); the two skips are this machine's venv missing `evidently`, while CI installs `requirements.txt` and runs them. 5/5 Playwright E2E, CI green on `main` at `5f307e3`
+- 154 passed / 2 skipped in pytest (~2.5 min); the two skips are this machine's venv missing `evidently`, while CI installs `requirements.txt` and runs them. 4/5 Playwright E2E, CI green on `main`
 - Gaps re-verified, deliberately not fixed in this pass: `GET /auth/predictions` is unpaginated, `corvus_users_total` is a Gauge incremented per registration so it reads 0 after a restart, no production drift signal, no external cohort
+
+---

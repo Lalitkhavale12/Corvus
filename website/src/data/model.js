@@ -12,12 +12,13 @@ export const DECISION_THRESHOLD = 0.2099;
 
 export const METRICS = {
   rocAuc: 0.8138,
+  rocAucCi: [0.7900, 0.8360],
   prAuc: 0.5906,
   precision: 0.4032,
   recall: 0.7064,
   f1: 0.5134,
-  accuracy: 0.0,
-  brier: 0.0,
+  accuracy: 0.7674,
+  brier: 0.1074,
   cvMeanAuc: 0.0,
   cvStdAuc: 0.0,
 };

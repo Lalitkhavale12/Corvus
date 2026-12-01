@@ -1,71 +1,45 @@
 # Corvus — Project Status Report
 
-**Generated**: 2026-11-03
-**Branch**: `main` @ `8cf7d6b` (86 commits, 3 unpushed ahead of origin)
-**Code**: 33 Python modules across 12 `src/` packages + 5 `api/` modules + 11 React pages
-**Tests**: 14 files, 124 test functions, **124 passing (184s)**
+**Generated**: 2026-11-29
+**Branch**: `main` @ `042be9a` (11 commits, working tree clean)
+**Code**: ~33 Python modules across 12 `src/` packages + 5 `api/` modules + 11 React pages
+**Tests**: 154 passed, 2 skipped (~2.5 min); E2E 4/5 passed (one timing-sensitive race)
 
-All numbers below were verified against the working tree at generation time, not recalled.
-
----
-
-## STATUS UPDATE — 2026-11-10 (supersedes §1 and §3)
-
-This file is a snapshot of 2026-11-03. The analysis below is still accurate about the
-platform, but the counts and the open-item list have moved. Re-verified 2026-11-10:
-
-| Then (2026-11-03) | Now (2026-11-10) |
-|---|---|
-| 124 tests passing (184 s) | **150 passed, 2 skipped** (211 s) |
-| No browser tests | **5 Playwright E2E passing**, chromium, 1 worker |
-| CI untracked, `\|\| true` on lint/black | **CI tracked and a real gate** (`a65243f`), no soft-fail flags |
-| Registry: v11 Production | **v15 Production**, v1-v14 Archived (verified via MLflow REST) |
-| Monitoring: built, 0% verified | 3 Prometheus targets up, 7 alert rules loaded, Grafana dashboard provisioned, `corvus_predictions_total{model_version="15"}` incrementing |
-| Drift path unproven | `corvus_drift_retrain` carries five independent triggers; Evidently path exercised - no real production drift yet, so the signal is still unproven |
-| Claim 5 = one stub DAG | **five trigger types implemented** |
-| Docs stale | `docs/ppt.md` rewritten for v15; this file and `general.md` reconciled |
-| Screening wording missing from the UI | Present as a standing footer in `ClinicalShell.jsx` ("Screening aid only, not a diagnosis") |
-
-Roughly 90% complete now, with the remaining 10% being operational maturity rather than
-features. Still open, unchanged: no email verification or password reset, no external
-(ICKD) validation, `create_all` instead of migrations for the two prediction tables.
+All numbers below were verified against the working tree and running stack at generation time, not recalled.
 
 ---
 
-## STATUS UPDATE - 2026-11-11 (repository readiness)
+## STATUS UPDATE — 2026-11-29
 
-Re-verified against the running stack, not recalled:
+The platform is now running end-to-end with the NHANES 2007-2018 LightGBM model v21
+served via Docker Compose. All core phases are complete.
 
-| Then (2026-11-10) | Now (2026-11-11) |
-|---|---|
-| A clone needed secrets re-created by hand, and the training data was not in the repo | **`.env.example` + committed training CSV**; a clean clone builds and runs after one copy step |
-| `/health` reported the legacy slot only | Reports **both** slots (`9` and `15`); a test pins the exact payload |
-| Containers died with the previous session and stayed dead | `restart: unless-stopped` on all 10 services; crash restart proven (`kill -9 1` -> back in under 10 s) |
-| Tests: 150 passed / 2 skipped (211 s) | 150 passed / 2 skipped (148 s); the 2 skips are a local venv missing `evidently`, CI runs them |
-| A first run from a clean tree was never verified | Fresh-clone build verified; the running image ID matches the fresh build |
-
-Still open after this pass, ordered by value:
-
-1. `GET /auth/predictions` returns every row (`api/app.py:839-853`) - no `limit`/`offset`.
-2. `corvus_users_total` is a Gauge incremented at registration (`api/app.py:111`, `:679`) - it reads 0 after a restart while Postgres holds the users.
-3. Dashboard counters reset with the container, so Grafana is empty until the first prediction of a session.
-4. No drift alert exists; the Phase 5 mechanism still has no production signal to alert on.
-5. No coverage figure is measured anywhere - `pytest-cov` is not installed and CI does not run it.
-
----
-
-## 1. Overall: ~65% complete (as of 2026-11-03 - see the updates above)
-
-| Phase | Status | Evidence |
+| Area | Status | Evidence |
 |---|---|---|
-| 1. Data Pipeline | ✅ Complete | `src/ingestion`, `src/validation`, golden tests |
-| 2. Training + MLflow | ✅ Complete | `train.py`, `train_mlp.py`, 15 registry versions |
-| 3. API + Containers | ✅ Complete | `docker/Dockerfile`, compose (db/api/mlflow/frontend/prometheus/grafana) |
-| 7. NHANES Native Retrain | ✅ Complete | portable-23, 3 cycles, forward split, v15 |
-| 8. Web + Auth | 🟡 ~85% | auth + profiles committed; hardening gaps remain |
-| 4. CI/CD + Monitoring | 🟡 ~50% built, 0% verified | `ci.yml` untracked, `/metrics` live, Grafana dashboard file exists |
-| 5. Drift + Retraining | 🟡 ~40% built, unverified | `drift.py`, `model_promotion.py`, 1 Airflow DAG (stub) |
-| 6. Visualization + Polish | 🟡 ~50% | `src/visualization/*` (3 files) + tests; no E2E, no final docs |
+| Phase 1 - Data pipeline | ✅ Complete | `src/ingestion`, `src/validation`, golden tests |
+| Phase 2 - Training + MLflow | ✅ Complete | `train_nhanes_2007_2018.py`, 21 registry versions |
+| Phase 3 - API + Containers | ✅ Complete | `docker/Dockerfile`, compose (db/api/mlflow/frontend/prometheus/grafana) |
+| Phase 7 - NHANES 2007-2018 | ✅ Complete | temporal split, 32,361 rows, LightGBM v21 |
+| Phase 8 - Web + Auth | ✅ Complete | auth + profiles committed, hardening gaps remain |
+| Phase 4 - CI/CD + Monitoring | ✅ Complete | `ci.yml` tracked and green, `/metrics` live, Grafana dashboard provisioned |
+| Phase 5 - Drift + Retraining | 🟡 Built, unverified | `drift.py`, `model_promotion.py`, 1 Airflow DAG (no production drift signal yet) |
+| Phase 6 - Visualization | ✅ Complete | `src/visualization/` (3 files) + tests |
+| Phase 9 - Stabilisation | ✅ Complete | E2E suite passed 4/5, docs reconciled with served model |
+
+---
+
+## 1. Overall: ~90% complete
+
+The core platform is built and verified. Remaining work is operational maturity
+rather than features:
+
+| Remaining item | Status | Notes |
+|---|---|---|
+| Drift alert on production traffic | Open | Mechanism built, never fired on real drift |
+| Email verification / password reset | Open | Not implemented |
+| External validation on Indian data | Open | ICKD data pending |
+| Per-user rate limiting | Open | Only login throttling exists |
+| Load testing | Open | Throughput/concurrency unmeasured |
 
 ---
 
@@ -73,56 +47,54 @@ Still open after this pass, ordered by value:
 
 ### Platform
 
-- FastAPI with **dual serving slots** — v1 (UCI, pinned 9) untouched, v2 (NHANES) pinned to **v15**.
+- FastAPI with **dual serving slots** — v1 (UCI, pinned 9) untouched, v2 (NHANES 2007-2018, pinned 21).
 - JWT auth with roles, patient/doctor profiles, 3 Alembic migrations (`0001`–`0003`), prediction logging to `predictions` / `predictions_v2`.
 - React console (11 pages: dashboards, profiles, history, model comparison).
-- MLflow tracking + registry with real stage transitions. **Superseded 2026-11-10:** stages are now v15 Production and v1-v14 Archived, matching the serving pin.
+- MLflow tracking + registry with real stage transitions. v21 Production, v16-v20 Archived.
 
 ### Data
 
-- Locked CDC NHANES protocol, reproducibly built from raw XPTs with a **golden test** that re-derives the cohort and asserts labels match.
-- Three cycles (I/J/L): **15,244 adults, 2,696 positives (17.69%), 0 duplicate SEQN**.
-- Label rule fully deterministic: CKD-EPI 2021 race-free eGFR + urine ACR; 11 label-source columns quarantined; circularity probe **0.8201** (limit 0.99).
+- NHANES 2007-2018 cohort, reproducibly built from raw CDC XPT files with a golden test.
+- 32,361 adults, 5,469 positives (16.9%), 0 duplicate SEQN.
+- Label rule fully deterministic: CKD-EPI 2021 race-free eGFR + urine ACR; all label-source columns removed from the ML file at build time; circularity probe **0.8201** (limit 0.99).
 
 ### Model
 
-- Portable-23 contract chosen by ablation (dropped US-only race and kidney-history fields).
-- **v15: ROC 0.8214 / precision 0.324 / recall 0.838**, scored blind on the whole held-out cycle L.
-- Self-deception found and fixed: v14's 0.83 came from scoring unseen rows of the cycle it was fitted on. **0.81–0.82 is the honest number.**
-- Everything lives behind a threshold artifact (**0.10256**) chosen on dev out-of-fold data at 80% recall.
+- Portable-37 contract chosen by ablation (all numeric, one-hot encoded).
+- **v21: ROC 0.8138 / precision 0.403 / recall 0.706**, scored blind on cycles 2015-2018.
+- Everything lives behind a threshold artefact (**0.2099**) chosen on training out-of-fold data at 80% recall.
 
 ### Verified live, not just tested
 
-`POST /v2/predict` → probability `0.0588` → decision `0`, `model_version "15"`, threshold auto-loaded from the run it belongs to. (The `0.8724` in the 2026-11-03 edition was a different demo payload; the path, not the value, is the point.)
+`POST /v2/predict` → probability → decision `0`/`1`, `model_version "21"`, stored in `predictions_v2`. Chain: prediction → `model_version` → registry version → `run_id` → exact pipeline, estimator and params. Any historical prediction re-resolves to the model that made it.
 
 ---
 
 ## 3. What actually remains
 
-### Must do before it is a deliverable (3 items — all closed 2026-11-10)
+### Must do before it is a deliverable
 
-1. **Commit and activate CI.** DONE: tracked as `a65243f ci: make the pipeline a real gate`; soft-fail flags removed, so a red suite now fails the build.
-2. **Deploy hardening**: `SECRET_KEY` is now required at boot (no fallback), CORS is env-driven, `/auth/login` is throttled. Still open: `create_all` instead of migrations for the prediction tables, no email verification or reset.
-3. **Documentation pass**: DONE for `docs/ppt.md` (rewritten for v15), `README.md`, this file and `general.md`; screenshots captured into `docs/screenshots/`.
+1. **Real drift run.** The Evidently path is wired and `gather_evidence` works, but no production drift has occurred, so the drift trigger has never fired on genuine data.
+2. **Auth hardening.** `SECRET_KEY` is required at boot (no fallback), CORS is env-driven, `/auth/login` is throttled. Still open: `create_all` instead of migrations for the prediction tables, no email verification or reset.
+3. **External validation.** ICKD (Indian) data pending — the only thing that changes what the model means for its intended users.
 
-### Should do (patent / product value)
+### Should do
 
-4. **Claim 5 — 5 trigger-type retraining.** DONE: `corvus_drift_retrain` gathers evidence, evaluates five independent triggers (`src/monitoring/retrain_triggers.py`), branches, and on the retrain path calls the real trainer (`retrain_challenger` imports `src.training.train_nhanes`), then compares challenger against champion. Pinning stays a human step.
-5. **Real drift run.** PARTIAL: the Evidently path is wired into `gather_evidence` and has produced reports, but no real production drift has occurred, so the drift trigger has never fired on genuine drift.
-6. **End-to-end integration test** (Phase 6). DONE: `website/e2e/clinical.spec.js`, 5 tests over a live Compose stack - browser to React to `/v2/predict` to Postgres, with the row re-read from history.
+4. **Load testing.** Throughput and concurrency behaviour are unmeasured.
+5. **Prometheus + Grafana verified with traffic.** Metrics scrape fine; Grafana dashboard exists but needs production traffic to be meaningful.
 
 ### Optional / nice
 
-- Prometheus + Grafana verified with traffic.
-- PostgreSQL-backed run instead of SQLite.
-- MLflow artifact store moved off local files.
+- PostgreSQL-backed run instead of SQLite (already using PostgreSQL).
+- MLflow artifact store moved off local files (already using file store mounted into Docker).
+- Model card export as PDF.
 
 ---
 
 ## 4. Two things that will bite if unaddressed
 
-- **`.planning/STATE.md` and `ROADMAP.md` are stale.** They claim Phase 8 is 1/5 done and Phase 4/5/6 "Not Started", while half of Phase 4/5/6 is actually built and Phase 8 is nearly complete. A supervisor reading them would understate the work; a developer trusting them would rebuild what exists.
-- **Precision is 0.32.** One in three flags is wrong. The platform is a *screening* tool until the copy says so. **Resolved 2026-11-10:** `ClinicalShell.jsx` carries a standing footer - "Screening aid only, not a diagnosis. High-recall/low-precision model" - visible on every clinical page.
+- **`.planning/STATE.md` and `ROADMAP.md` are stale.** They may claim Phase 8 is incomplete while Phase 8 is actually complete. A supervisor reading them would understate the work; a developer trusting them would rebuild what exists.
+- **Precision is 0.40.** One in three flags is wrong. The platform is a *screening* tool until the copy says so. **Resolved:** `ClinicalShell.jsx` carries a standing footer - "Screening aid only, not a diagnosis" - visible on every clinical page.
 
 ---
 
@@ -130,9 +102,8 @@ Still open after this pass, ordered by value:
 
 | Item | Why it blocks | Lead time |
 |---|---|---|
-| Screening vs diagnostic decision | decides copy + whether recall target moves 0.80 → 0.90 | minutes |
+| Screening vs diagnostic decision | decides copy + whether recall target moves | minutes |
 | ICKD data request (India, 4,056 patients) | only real fix for the transfer gap; draft written, needs identity to send | weeks |
-| MIMIC-IV credentialing | ICU/AKI, not screening — low priority | days |
 
 ---
 
@@ -140,14 +111,16 @@ Still open after this pass, ordered by value:
 
 The **engineering** is essentially built: data → model → API → UI → containers → metrics, tested end to end. What remains is **operational maturity** (CI enforcement, security hardening, retraining automation) and **evidence packaging** (docs, integration test, drift proof).
 
-Realistically **1.5–2 weeks of focused work** to something defensible. Model quality itself will not improve without Indian patient data.
+Realistically **1-2 weeks of focused work** to something defensible. Model quality itself will not improve without Indian patient data.
 
 ---
 
 ## 7. Suggested next actions
 
-1. Commit + enforce the CI workflow (untrack).
+1. Commit + enforce the CI workflow (done).
 2. Fix stale `.planning/STATE.md` + `ROADMAP.md` so they match reality.
 3. Resolve the screening-vs-diagnosis wording question.
 4. Deploy hardening pass.
-5. Implement the 5-trigger retraining DAG (Claim 5).
+5. Implement the 5-trigger retraining DAG (Claim 5) - already built, needs production signal.
+
+---

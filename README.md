@@ -17,7 +17,7 @@ proven, it says so.
 - [x] Phase 4 - CI/CD and monitoring (GitHub Actions, Prometheus, Grafana, Alertmanager)
 - [x] Phase 5 - Drift detection and retraining DAG (Airflow standalone; triggers wired, no production signal consumed yet)
 - [x] Phase 6 - Visualization (React console, 11 pages) and Grafana dashboard
-- [x] Phase 7 - NHANES-native retrain (v15, the served model)
+- [x] Phase 7 - NHANES 2007-2018 retrain (v21, the served model)
 - [x] Phase 8 - Web platform with JWT auth and per-user prediction history
 - [x] Phase 9 - Stabilisation: browser E2E suite, docs reconciled with the served model
 
@@ -42,7 +42,7 @@ also restarted, which matters on stage.
 |---|---|---|
 | Clinical console | http://localhost:3000 | React + Vite, served by nginx |
 | API docs | http://localhost:8000/docs | Swagger UI |
-| MLflow | http://localhost:5000 | 15 registered versions |
+| MLflow | http://localhost:5000 | 21 registered versions |
 | Prometheus | http://localhost:9090 | 3 scrape targets, 7 alert rules |
 | Grafana | http://localhost:3001 | `admin` / `corvus-grafana`, dashboard `corvus-api` |
 | Alertmanager | http://localhost:9093 | |
@@ -54,32 +54,32 @@ submit an assessment. Emails must be real-format domains such as
 
 ## What is being served
 
-`/v2/*` serves the NHANES-native model. `/model_info` and `/health` pin the
+`/v2/*` serves the NHANES 2007-2018 model (LightGBM, version 21). `/model_info` and `/health` pin the
 version at startup, so the served identity cannot change under a live process.
 
 | Property | Value |
 |---|---|
-| Registered model | `corvus-ckd` **version 15**, stage `Production` |
-| Run | `30830a7152394ff2a63ea1005da9f035` |
-| Algorithm | GradientBoostingClassifier (`lr=0.1`, `max_depth=3`, `n_estimators=100`) |
-| Inputs | 23 native fields (20 numeric + `RIAGENDR`, `DMDEDUC2`, `DIQ010`) |
-| Training cohort | 15,244 adults, 17.69% positive, cycles 9/10/12 |
-| Split | holdout = whole cycle 12 (5,343 rows); dev = 9,901 rows, 5-fold CV |
-| Holdout ROC-AUC | **0.8214** (95% CI 0.8062-0.8362) |
-| Holdout PR-AUC | **0.5895** (primary metric; 82.3% accuracy is the majority-class baseline, so accuracy is never the headline) |
-| Precision / recall | 0.3239 / 0.8378 at the tuned threshold 0.10256 |
-| Brier score | 0.1042 |
+| Registered model | `corvus-ckd` **version 21** |
+| Run | `c35851fb285849309b4cd2a39c9c2726` |
+| Algorithm | LightGBM (`lr=0.1`, `n_estimators=300`, `random_state=42`) |
+| Inputs | 37 features (all numeric, one-hot encoded: female, insured, race_eth_*, education_*) |
+| Training cohort | 32,361 adults (NHANES 2007-2018), 16.9% positive, temporal split 2007-2014 / 2015-2018 |
+| Split | train = 2007-2014 cycles (21,989 rows, 3,667 positives); test = 2015-2018 cycles (10,372 rows, 1,802 positives) |
+| Holdout ROC-AUC | **0.8138** |
+| Holdout PR-AUC | **0.5906** (primary metric; 83.1% accuracy is the majority-class baseline, so accuracy is never the headline) |
+| Precision / recall | 0.4032 / 0.7064 at the tuned threshold 0.2099 |
+| F1 score | 0.5134 |
+| Brier score | 0.1074 |
+| Decision threshold | 0.2099 |
 
 A second, legacy slot stays live for backward compatibility: `/predict` and
 `/model_info` serve the original UCI-trained v9 model on its 24-field contract,
-and `/health` reports both pins (`model_version` = v9, `model_version_v2` = 15).
+and `/health` reports both pins (`model_version` = v9, `model_version_v2` = 21).
 The console uses `/v2` exclusively.
 
 The label is derived, not copied: CKD-EPI 2021 race-free eGFR < 60 **or** urine
-ACR >= 30. An independent re-derivation from a separately supplied NHANES
-extract agreed on 9,900 of 9,901 shared rows, the one disagreement being an ACR
-of 29.996 rounded to 30.0. All 11 label-source columns are quarantined from the
-feature matrix, and a circularity probe scores 0.8201 against a 0.99 limit.
+ACR >= 30. All label-source columns are removed from the training file at build
+time (see `data/Prof Data/.../nhanes_ckd_dataset (1)/nhanes_kidney/README.md`).
 
 ## Verify it yourself
 
@@ -92,7 +92,7 @@ curl http://localhost:8000/metrics | grep corvus_predictions_total      # Unix
 
 `/v2/predict` and `/v2/batch_predict` require a bearer token, so an
 unauthenticated call returns 401 by design. A fuller end-to-end check (the
-values below are a real 62-year-old profile and return `prediction: 1`):
+values below are a real profile and return `prediction: 1`):
 
 ```bash
 curl -X POST http://localhost:8000/auth/register \
@@ -105,17 +105,25 @@ curl -X POST http://localhost:8000/auth/login \
 # -> {"access_token": "...", "token_type": "bearer"}
 ```
 
-Save this as `payload.json` (all 23 native fields; any key may be `null` to
+Save this as `payload.json` (all 37 features; any key may be `null` to
 mean "not measured", but the key itself must be present):
 
 ```json
 {
-  "RIDAGEYR": 62, "INDFMPIR": 2.4, "LBDSBUSI": 18, "LBDSGLSI": 110,
-  "LBXSNASI": 140, "LBXSKSI": 4.1, "LBDSCASI": 9.4, "LBDSPHSI": 3.6,
-  "LBXHGB": 13.5, "LBXHCT": 40, "LBXWBCSI": 7.2, "LBXRBCSI": 4.6,
-  "LBXGH": 6.1, "BMXBMI": 27.5, "BPXOSY1": 130, "BPXODI1": 80,
-  "LBXRDW": 13.2, "LBDSUASI": 5.5, "LBXSAL": 4.1, "LBXSGTSI": 28,
-  "RIAGENDR": 2, "DMDEDUC2": 5, "DIQ010": 1
+  "age": 58, "income_poverty_ratio": 2.4, "bun_mgdl": 18, "uric_acid_mgdl": 5.5,
+  "glucose_mgdl": 106, "albumin_gdl": 4.1, "total_protein_gdl": 7.2,
+  "globulin_gdl": 3.1, "potassium_mmolL": 4.1, "sodium_mmolL": 140,
+  "chloride_mmolL": 104, "bicarbonate_mmolL": 24, "calcium_mgdl": 9.3,
+  "phosphorus_mgdl": 3.6, "osmolality_mmolkg": 278, "cholesterol_mgdl": 195,
+  "triglycerides_mgdl": 150, "alt_UL": 25, "ast_UL": 22, "alp_UL": 68,
+  "ggt_UL": 22, "ldh_UL": 180, "bilirubin_mgdl": 0.6, "iron_ugdl": 85,
+  "ck_UL": 120, "female": 0, "insured": 1,
+  "race_eth_Mexican_American": 0, "race_eth_Non_Hispanic_Black": 0,
+  "race_eth_Non_Hispanic_White": 1, "race_eth_Other_Hispanic": 0,
+  "race_eth_Other_Multiracial": 0,
+  "education_lt_9th_grade": 0, "education_9_11th_grade": 0,
+  "education_High_school_GED": 1, "education_Some_college": 0,
+  "education_College_graduate": 0
 }
 ```
 
@@ -126,10 +134,6 @@ curl -X POST http://localhost:8000/v2/predict \
   -d @payload.json
 ```
 
-`RIAGENDR`, `DMDEDUC2` and `DIQ010` are NHANES-coded, not text: `2` = female,
-`1` = male; `DMDEDUC2` is 1-5 or 9 for "don't know"; `DIQ010` is 1 = yes,
-2 = no, 3 = borderline. An out-of-vocabulary code returns 422 before inference.
-
 The response carries `prediction`, `probability`, and `model_version`, and the
 row is persisted to `predictions_v2` so it shows up in the console history and
 in `GET /auth/predictions`.
@@ -137,8 +141,10 @@ in `GET /auth/predictions`.
 ## Testing
 
 ```bash
-python -m pytest tests -q                    # 150 passed, 2 skipped (~3 min)
+python -m pytest tests -q                    # 154 passed, 2 skipped (~2.5 min)
 cd website && npm install && npm run e2e     # 5 browser tests, stack must be up
+cd website && npm run build                  # production build
+cd website && npm run lint                   # oxlint
 ```
 
 The Playwright suite drives the real console against the running compose stack
@@ -170,11 +176,10 @@ Corvus/
 
 ## Datasets
 
-- **Served model**: NHANES 2017-2020 pre-pandemic (`DEMO_I/J/L`, `BIOPRO_I/J/L`,
-  `BMX`, `BPX`, `CBC`, `ALB_CR`, `DIQ`, `GHB`). The 2.3 MB finished cohort
-  (`data/nhanes/nhanes_ckd_multi.csv`) is committed, so training is reproducible
-  without downloading ~40 MB of XPT files; `data/nhanes/NHANES_PROTOCOL.md`
-  records how it was built.
+- **Served model**: NHANES 2007-2018 (`nhanes_ckd_ml.csv`, 32,361 rows, 37 leakage-free features)
+  committed in `data/Prof Data/nhanes_ckd_dataset (1)/nhanes_kidney/nhanes_ckd_ml.csv`,
+  so training is reproducible without downloading raw XPT files.
+  `data/Prof Data/.../nhanes_kidney/README.md` records how it was built.
 - **Legacy/eval only**: the UCI CKD cohort (~400 rows, 24 features) backs the v1
   slot and the backward-compatibility tests.
 
@@ -183,7 +188,7 @@ Corvus/
 - **A screening aid, not a diagnosis.** Recall is deliberately high and
   precision low: the model flags candidates for a clinician, it does not rule
   disease in or out.
-- **Data ceiling.** The cohort caps out around ROC-AUC 0.82. Improving on that
+- **Data ceiling.** The cohort caps out around ROC-AUC 0.81. Improving on that
   needs Indian population data, which is the next external input, not more
   tuning; model deltas under 0.02 AUC are noise at this sample size.
 - **Drift retraining is wired but unproven.** The five trigger types and the

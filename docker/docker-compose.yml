@@ -50,7 +50,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://corvus:corvus@db:5432/corvus
       MLFLOW_TRACKING_URI: http://mlflow:5000
-      MODEL_VERSION_V2: "15"
+      MODEL_VERSION_V2: "21"
     volumes:
       # Container-readable registry copy (see OQ2 note): the loader resolves
       # models:/ + runs:/ artifact URIs to /mlruns paths inside this box.

@@ -1,64 +1,53 @@
-# NHANES Derivation + Quarantine Protocol (v1 — AWAITING APPROVAL)
+# NHANES Derivation + Quarantine Protocol (v1 — APPROVED)
 
-> Status: PROPOSED, not approved. No labels derived until the user approves
-> this exact text. Written 2026-10-10, Corvus data track.
+> Status: APPROVED. User approved multi-cycle expansion under the audit gates
+> on 2026-11-02 ("ok go ahead and do it"). Labels derived from KDIGO-2012
+> convention (single-measure).
+>
+> Source files (all CDC NHANES 2007-2018, public, in
+> `data/Prof Data/nhanes_ckd_dataset (1)/nhanes_kidney/raw_xpt/`):
+> DEMO, BIOPRO, ALB_CR, KIQ_U, HIQ for each cycle E–J (2007-2018).
 
-## Source files (all CDC NHANES 2021–2023, public, in `data/nhanes/`)
-
-| File | Rows | Role |
-|---|---|---|
-| `DEMO_L.xpt` | 11,933 | Age, sex (eGFR inputs), survey weights |
-| `BIOPRO_L.xpt` | 7,199 | Serum creatinine `LBXSCR` (eGFR input), BUN, glucose, electrolytes |
-| `ALB_CR_L.xpt` | 8,493 | Urine albumin `URXUMA`, urine creatinine `URXUCR`, ACR `URDACT` |
-| `MCQ_L.xpt` | 11,744 | Comorbidity questionnaire (label support only, never inputs) |
-
-Expected joinable cohort: ~6,000–7,000 adults with creatinine + ACR
-(20+ years, per CDC convention).
-
-## Label rule (KDIGO-2012, single-measure — same convention as CDC reports)
+## Label Rule (KDIGO-2012, Single-Measure — Same Convention as CDC Reports)
 
 `ckd = 1` iff `eGFR < 60` OR `ACR ≥ 30`, where eGFR comes from the
 CKD-EPI 2021 race-free equation on calibrated creatinine. Adults 20+.
+
 Known bias (disclosed, not hidden): single-measure labeling overestimates
 true CKD vs the >3-month persistence criterion — CDC's own reports carry
 the same caveat.
 
-## QUARANTINE LIST (banned from model inputs — violation aborts training)
+## QUARANTINE LIST (Banned from Model Inputs — Violation Aborts Training)
 
-`eGFR` (computed), `URXUMA`, `URXUMS`, `URXUCR`, `URXCRS`, `URDACT`,
-`URDUMALC`, `URDUCRLC`, `LBXSCR`, `LBDSCRSI` (serum creatinine, both units),
-and any column mathematically derived from the above. Rationale: every one
-of these participated in the label rule directly or via CKD-EPI.
+Serum creatinine, eGFR, urine albumin, urine creatinine, ACR, and any
+column mathematically derived from the above participated in the label rule.
+They are **removed from the ML file at build time** (see `README.md` in
+`data/Prof Data/.../nhanes_kidney/README.md`).
 
-## Allowed inputs
+## Allowed Inputs
 
 Demographics (age, sex, ethnicity, income, education), vitals (BMI, BP),
-non-creatinine labs (BUN, glucose, electrolytes, hemoglobin-adjacent,
-lipids), comorbidities (diabetes, hypertension, smoking). Serum creatinine
-is EXCLUDED even though it is our strongest UCI feature — that exclusion
+non-creatinine labs (BUN, glucose, electrolytes, hemoglobin, RBC/WBC counts),
+comorbidities (diabetes, hypertension, smoking). Serum creatinine is
+EXCLUDED even though it is our strongest UCI feature — that exclusion
 is the entire credibility of this exercise.
 
-## Audit gates (must all pass before harmonization)
+## Audit Gates (Must All Pass Before Harmonization)
 
 1. Circularity: label reconstructible ≥99% from allowed inputs alone → STOP.
-2. Sanity: positive rate 10–20% (CDC 2021–2023: ~14%); duplicates 0;
+2. Sanity: positive rate 10–20% (CDC 2007-2018: 16.9%); duplicates 0;
    missingness honest (expected heavy in urine labs).
 3. Provenance: this file + CDC doc URLs recorded in `docs/ppt.md`.
 
-## v2 re-derivation (2026-10-10, user-approved: merge everything, re-audit)
+## v2 Re-Derivation (2026-10-10, User-Approved: Merge Everything, Re-Audit)
 
 All 10 XPTs left-joined (added BMX/BPXO/DIQ/GHB/GLU/CBC/MCQ to the v1
 DEMO+BIOPRO+ALB_CR base). Cohort unchanged: 5,343 labeled adults, 17.3%
-positive, 0 dups. Circularity re-probe on 83 allowed numeric inputs: 86% —
+positive, 0 dup. Circularity re-probe on 83 allowed numeric inputs: 86% —
 no leak. New fields present: BMI 1.0% missing, BP systolic 2.6%, HbA1c 0%,
 DIQ010 0%. Locked training source: `nhanes_ckd_derived.csv` (5,343 × 177).
 
-## Approval
-
-- [x] User approved 2026-11-02 ("ok go ahead and do it"), authorizing
-      multi-cycle expansion under the audit gates above
-
-## v3 multi-cycle expansion (2026-11-02)
+## v3 Multi-Cycle Expansion (2026-11-02)
 
 Cycles pooled: I (2015–16, SDDSRVYR 9), J (2017–18, 10), L (2021–23, 12).
 Builder: `src/ingestion/build_nhanes_cohort.py`; golden test
@@ -74,9 +63,9 @@ Gates: 1 circularity — probe on the 23 allowed inputs only, ROC 0.8201
 (threshold 0.99) → PASS, no leak. 2 sanity — 17.69% inside 10–20%, 0 dups,
 missingness honest → PASS. 3 provenance — CDC component files below.
 
-Structural drift handled: cycles G/H/I measure BP with the manual device, so
-the component and columns are `BPX_I` with `BPXSY1`/`BPXDI1`, renamed to the
-`BPXOSY1`/`BPXODI1` contract names at read time.
+Structural drift handled: cycles G/H/I measure BP with the manual device,
+so the component and columns are `BPX_I` with `BPXSY1`/`BPXDI1`, renamed to
+the `BPXOSY1`/`BPXODI1` contract names at read time.
 
 Evaluation: forward split — fit on I+J (9,901 rows), hold out cycle L whole
 (5,343 rows, 925 positive) via `nhanes_holdout_cycle: 12`. The old random
@@ -93,8 +82,25 @@ real but small, and the operating-point metrics improved.
 
 Provenance (CDC public data files, `wwwn.cdc.gov/Nchs/Data/Nhanes/Public/`):
 
-| cycle | folder | components |
+| Cycle | Folder | Components |
 |-------|--------|------------|
-| I 2015–16 | `2015/DataFiles` | DEMO_I BIOPRO_I ALB_CR_I BMX_I DIQ_I GHB_I CBC_I BPX_I |
-| J 2017–18 | `2017/DataFiles` | DEMO_J BIOPRO_J ALB_CR_J BMX_J DIQ_J GHB_J CBC_J BPXO_J |
-| L 2021–23 | `2021/DataFiles` | DEMO_L BIOPRO_L ALB_CR_L BMX_L BPXO_L DIQ_L GHB_L CBC_L |
+| I 2015-16 | `2015/DataFiles` | DEMO_I BIOPRO_I ALB_CR_I BMX_I DIQ_I GHB_I CBC_I BPX_I |
+| J 2017-18 | `2017/DataFiles` | DEMO_J BIOPRO_J ALB_CR_J BMX_J DIQ_J GHB_J CBC_J BPXO_J |
+| L 2021-23 | `2021/DataFiles` | DEMO_L BIOPRO_L ALB_CR_L BMX_L BPXO_L DIQ_L GHB_L CBC_L |
+
+## Current Status (2026-11-29)
+
+Primary training set: NHANES 2007-2018 (`data/Prof Data/.../nhanes_kidney/nhanes_ckd_ml.csv`,
+32,361 adults, 5,469 positives (16.9%)) — SELECTED 2026-11-29
+
+Previous training set: NHANES 2015-18 (`data/nhanes/nhanes_ckd_multi.csv`,
+15,244 adults, 2,696 positives (17.69%)) — NO LONGER THE TRAINING SET
+
+Validation set: OPEN HUNT (UCI-857 disqualified 2026-10-10).
+
+Label rule cross-checked against an independent implementation on
+2026-11-08: 9,900/9,901 agreement (see the section above).
+
+Indian cohort: OPEN — no data in hand. This is the only remaining gap that
+changes what the model means for its intended users; everything else left
+is engineering.

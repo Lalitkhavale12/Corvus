@@ -49,7 +49,7 @@
   (+15.3%, p=0.005). Stable predictors: age, BP, glycemic control
   (Fleiss κ=0.224, "fair"). eGFR/creatinine-as-features = direct leakage.
 - **Judgment:** peer-reviewed vindication of the Corvus vetting doctrine
-  (see `dataset_requirements.md`).
+  (see `docs/dataset_requirements.md`).
 
 ## Paper 4 — AKI models critical appraisal (Vagliano et al., Clin Kidney J 2022)
 
@@ -74,4 +74,15 @@
 3. NHANES 28K appears as legitimate survey data — consistent with the
    NHANES-with-leakage-protocol stretch already scoped.
 4. No paper hands us a clean large CKD-clinic CSV; the hunt continues under
-   `dataset_requirements.md`.
+   `docs/dataset_requirements.md`.
+
+## Corvus Current Training Dataset
+
+**NHANES 2007-2018** (`data/Prof Data/nhanes_ckd_dataset (1)/nhanes_kidney/nhanes_ckd_ml.csv`)
+- **Source:** CDC NHANES 2007-2018, public domain
+- **Size:** 32,361 adults × 46 columns (37 leakage-free features)
+- **Positives:** 5,469 (16.9%)
+- **Label:** KDIGO — CKD-EPI 2021 race-free eGFR < 60 OR urine ACR >= 30
+- **Label-source columns removed at build time:** creatinine, eGFR, urine albumin, urine creatinine, ACR
+- **Split:** Temporal — train 2007-2014, test 2015-2018
+- **Model:** LightGBM v21 (ROC-AUC 0.8138, PR-AUC 0.5906, Precision 0.4032, Recall 0.7064)
