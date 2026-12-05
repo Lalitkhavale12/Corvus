@@ -174,3 +174,15 @@ class PredictionHistoryOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class PaginatedPredictionHistory(BaseModel):
+    """Paginated prediction history response."""
+
+    items: list[PredictionHistoryOut]
+    total: int
+    page: int
+    per_page: int
+    total_pages: int
+    has_next: bool
+    has_prev: bool

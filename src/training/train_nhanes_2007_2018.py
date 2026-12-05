@@ -27,6 +27,7 @@ from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
@@ -210,7 +211,7 @@ def compute_all_metrics(y_true, y_pred, y_proba) -> dict:
 
 
 def train_and_log(name: str, X_train, y_train, X_test, y_test, pipeline: Pipeline) -> dict:
-    """Train one config, evaluate on test, log to MLflow, return metrics."""
+    """Train one code, evaluate on test, log to MLflow, return metrics."""
     from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 
     # Fit pipeline on train only.
@@ -219,13 +220,20 @@ def train_and_log(name: str, X_train, y_train, X_test, y_test, pipeline: Pipelin
     X_test_t = pipeline.transform(X_test)
 
     estimator = ESTIMATORS[name]
-    estimator.fit(X_train_t, y_train)
+    # Wrap estimator with calibrated classifier for better probability estimates.
+    # Calibration uses cross-validation on training data to avoid overfitting.
+    calibrated_estimator = CalibratedClassifierCV(
+        estimator=estimator,
+        method="isotonic",
+        cv=5,
+    )
+    calibrated_estimator.fit(X_train_t, y_train)
 
-    y_proba = estimator.predict_proba(X_test_t)[:, 1]
+    y_proba = calibrated_estimator.predict_proba(X_test_t)[:, 1]
 
     # Threshold chosen on train out-of-fold would be ideal; here we use a
     # simple approach: threshold for target recall on train probabilities.
-    y_train_proba = estimator.predict_proba(X_train_t)[:, 1]
+    y_train_proba = calibrated_estimator.predict_proba(X_train_t)[:, 1]
     threshold = threshold_for_recall(y_train, y_train_proba, TARGET_RECALL)
     y_pred = (y_proba >= threshold).astype(int)
 

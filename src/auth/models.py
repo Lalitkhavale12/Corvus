@@ -20,6 +20,10 @@ class User(Base):
     role = Column(String(20), nullable=False, default="patient")  # "patient" or "doctor"
     google_id = Column(String(255), unique=True, nullable=True, index=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    email_verified = Column(Boolean, default=False, nullable=False)  # Email verification flag
+    email_verification_token = Column(String(255), nullable=True, index=True)  # Email verification token
+    password_reset_token = Column(String(255), nullable=True, index=True)  # Password reset token
+    password_reset_expires = Column(DateTime(timezone=True), nullable=True)  # Password reset expiry
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     patient_profile = relationship(

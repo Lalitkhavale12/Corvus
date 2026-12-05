@@ -23,6 +23,27 @@ class UserLogin(BaseModel):
     password: str
 
 
+# ---------------------------------------------------------------------------
+# Email verification & password reset schemas (Task 1)
+# ---------------------------------------------------------------------------
+
+class EmailVerificationRequest(BaseModel):
+    email: EmailStr
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str
+    new_password: str = Field(min_length=6, max_length=128)
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
