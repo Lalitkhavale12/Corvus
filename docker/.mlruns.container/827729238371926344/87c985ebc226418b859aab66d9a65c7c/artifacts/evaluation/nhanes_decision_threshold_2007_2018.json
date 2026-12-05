@@ -1,0 +1,8 @@
+{
+  "threshold": 0.20988579349392036,
+  "target_recall": 0.8,
+  "selected_on": "train_out_of_fold",
+  "config": "lightgbm",
+  "holdout_precision": 0.4032309154260374,
+  "holdout_recall": 0.7064372918978913
+}

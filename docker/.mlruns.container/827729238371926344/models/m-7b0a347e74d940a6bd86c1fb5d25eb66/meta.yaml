@@ -1,0 +1,10 @@
+artifact_location: /mlruns/827729238371926344/models/m-7b0a347e74d940a6bd86c1fb5d25eb66/artifacts
+creation_timestamp: 1795497607888
+experiment_id: '827729238371926344'
+last_updated_timestamp: 1795497618492
+model_id: m-7b0a347e74d940a6bd86c1fb5d25eb66
+model_type: null
+name: model
+source_run_id: 87c985ebc226418b859aab66d9a65c7c
+status: 2
+status_message: null

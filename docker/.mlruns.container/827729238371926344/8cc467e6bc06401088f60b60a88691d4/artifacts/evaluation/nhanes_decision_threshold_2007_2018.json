@@ -1,0 +1,8 @@
+{
+  "threshold": 0.11269673136197932,
+  "target_recall": 0.8,
+  "selected_on": "train_out_of_fold",
+  "config": "logistic-regression",
+  "holdout_precision": 0.2548392257238842,
+  "holdout_recall": 0.8840177580466149
+}

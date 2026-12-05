@@ -131,7 +131,8 @@ def synthetic_nhanes_df():
         data[col] = [0.0 for _ in range(n)]
     df = pd.DataFrame(data)
     df.loc[0, NHANES_NUMERIC_COLS[0]] = None
-    df.loc[1, NHANES_CATEGORICAL_COLS[0]] = None
+    if NHANES_CATEGORICAL_COLS:
+        df.loc[1, NHANES_CATEGORICAL_COLS[0]] = None
     return df
 
 

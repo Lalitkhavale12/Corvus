@@ -1,0 +1,14 @@
+artifact_uri: /mlruns/827729238371926344/93c9facc62b74ca185fed69927dd580c/artifacts
+end_time: 1795497539359
+entry_point_name: ''
+experiment_id: '827729238371926344'
+lifecycle_stage: active
+run_id: 93c9facc62b74ca185fed69927dd580c
+run_name: nhanes_2007_2018-random-forest
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795497526709
+status: 3
+tags: []
+user_id: Lalit

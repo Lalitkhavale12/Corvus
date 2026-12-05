@@ -68,9 +68,15 @@ LEGACY_BP = {
 
 
 def contract_columns() -> list[str]:
-    """The ordered native inputs the model consumes."""
-    numeric, categorical = get_nhanes_column_lists()
-    return numeric + categorical
+    """The ordered native inputs the model consumes.
+
+    Returns raw column names from COMPONENT_COLUMNS (matching the XPT files
+    and the locked CSV), excluding SEQN which is always present as the key.
+    """
+    raw_cols = []
+    for col_list in COMPONENT_COLUMNS.values():
+        raw_cols.extend([c for c in col_list if c != "SEQN"])
+    return raw_cols
 
 
 def _read(component: str, suffix: str) -> pd.DataFrame:
@@ -116,6 +122,12 @@ def extract_cycle(suffix: str) -> pd.DataFrame:
     for part in parts[1:]:
         frame = frame.merge(part, on="SEQN", how="inner")
 
+    # After merging on SEQN, there are duplicate SEQN columns. Keep only the
+    # first one so subsequent indexing by column name returns a Series.
+    dup_seqn = [c for c in frame.columns if c == "SEQN"]
+    if len(dup_seqn) > 1:
+        frame = frame.loc[:, ~frame.columns.duplicated()]
+
     frame["female"] = frame["RIAGENDR"] == 2
     frame["eGFR"] = ckd_epi_2021(frame["LBXSCR"], frame["RIDAGEYR"], frame["female"])
     frame["ACR"] = 100 * frame["URXUMA"] / frame["URXUCR"]
@@ -130,7 +142,14 @@ def extract_cycle(suffix: str) -> pd.DataFrame:
     if "SDDSRVYR" not in frame:
         frame["SDDSRVYR"] = CYCLE_SDDSRVYR.get(suffix, np.nan)
     frame = frame.drop_duplicates(subset="SEQN")
-    return frame[["SEQN", "SDDSRVYR", "ckd", "eGFR", "ACR", *contract_columns()]]
+    
+    # Select raw column names from COMPONENT_COLUMNS that exist in the frame.
+    # SEQN and SDDSRVYR are already included explicitly above, so exclude them.
+    raw_cols = []
+    for col_list in COMPONENT_COLUMNS.values():
+        raw_cols.extend([c for c in col_list if c not in ("SEQN", "SDDSRVYR")])
+    
+    return frame[["SEQN", "SDDSRVYR", "ckd", "eGFR", "ACR", *raw_cols]]
 
 
 def build(suffixes: list[str], output: Path) -> pd.DataFrame:

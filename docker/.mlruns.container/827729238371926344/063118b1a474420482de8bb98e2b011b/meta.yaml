@@ -1,0 +1,14 @@
+artifact_uri: /mlruns/827729238371926344/063118b1a474420482de8bb98e2b011b/artifacts
+end_time: 1795497495410
+entry_point_name: ''
+experiment_id: '827729238371926344'
+lifecycle_stage: active
+run_id: 063118b1a474420482de8bb98e2b011b
+run_name: nhanes_2007_2018-decision-tree
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795497481989
+status: 3
+tags: []
+user_id: Lalit

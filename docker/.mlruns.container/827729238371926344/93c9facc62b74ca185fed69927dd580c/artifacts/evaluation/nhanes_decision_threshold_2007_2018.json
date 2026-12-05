@@ -1,0 +1,8 @@
+{
+  "threshold": 0.68,
+  "target_recall": 0.8,
+  "selected_on": "train_out_of_fold",
+  "config": "random-forest",
+  "holdout_precision": 0.8484162895927602,
+  "holdout_recall": 0.2081021087680355
+}

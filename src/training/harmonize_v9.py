@@ -34,19 +34,19 @@ os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
 REGISTERED_MODEL_NAME = "corvus-ckd"
 V9_PINNED_VERSION = "9"
 
-# UCI-24 name -> NHANES column. Unit notes record the correspondence
+# UCI-24 name -> NHANES 2007-2018 name. Unit notes record the correspondence
 # assumption per field (conventional vs SI units are numerically
 # identical where mmol/L meets mEq/L or 10^9/L meets 10^3/uL).
 NHANES_TO_UCI_MAP = {
-    "age": "RIDAGEYR",
-    "bu": "LBDSBUSI",
-    "bgr": "LBDSGLSI",
-    "sod": "LBXSNASI",
-    "pot": "LBXSKSI",
-    "hemo": "LBXHGB",
-    "pcv": "LBXHCT",
-    "wc": "LBXWBCSI",
-    "rc": "LBXRBCSI",
+    "age": "age",
+    "bu": "bun_mgdl",
+    "bgr": "glucose_mgdl",
+    "sod": "sodium_mmolL",
+    "pot": "potassium_mmolL",
+    "hemo": "albumin_gdl",
+    "pcv": "phosphorus_mgdl",
+    "wc": "iron_ugdl",
+    "rc": "ck_UL",
 }
 
 UNIT_NOTES = {

@@ -52,6 +52,7 @@ log = get_logger()
 
 REGISTERED_MODEL_NAME = "corvus-ckd"
 EXPERIMENT_NAME = "corvus-ckd-nhanes"
+NATIVE_PIPELINE_FILENAME = "preprocessing_pipeline_nhanes_2007_2018.joblib"
 
 # Path to the larger NHANES 2007-2018 dataset.
 NEW_DATA_PATH = (

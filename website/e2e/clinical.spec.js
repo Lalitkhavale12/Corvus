@@ -51,6 +51,8 @@ test("registering a patient opens the assessment dashboard", async ({ page }) =>
 test("a prediction is version-stamped and appears in history", async ({ page }) => {
   const email = await registerPatient(page);
 
+  // Wait for the assessment form inputs to be ready after registration redirect
+  await page.locator("#RIDAGEYR").waitFor({ state: "visible" });
   await page.locator("#RIDAGEYR").fill("58");
   await page.locator("#RIAGENDR").selectOption("1");
   await page.locator("#BMXBMI").fill("27.4");

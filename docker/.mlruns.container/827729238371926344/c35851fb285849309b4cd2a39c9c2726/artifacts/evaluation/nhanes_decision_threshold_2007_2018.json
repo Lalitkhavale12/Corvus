@@ -1,0 +1,8 @@
+{
+  "threshold": 0.12752823016417808,
+  "target_recall": 0.8,
+  "selected_on": "train_out_of_fold",
+  "config": "gradient-boosting",
+  "holdout_precision": 0.31485874487815396,
+  "holdout_recall": 0.8102108768035516
+}

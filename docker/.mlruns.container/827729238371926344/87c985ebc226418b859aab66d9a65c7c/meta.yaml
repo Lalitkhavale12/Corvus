@@ -1,0 +1,14 @@
+artifact_uri: /mlruns/827729238371926344/87c985ebc226418b859aab66d9a65c7c/artifacts
+end_time: 1795497620361
+entry_point_name: ''
+experiment_id: '827729238371926344'
+lifecycle_stage: active
+run_id: 87c985ebc226418b859aab66d9a65c7c
+run_name: nhanes_2007_2018-lightgbm
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795497607358
+status: 3
+tags: []
+user_id: Lalit

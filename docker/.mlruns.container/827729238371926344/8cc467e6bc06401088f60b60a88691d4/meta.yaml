@@ -1,0 +1,14 @@
+artifact_uri: /mlruns/827729238371926344/8cc467e6bc06401088f60b60a88691d4/artifacts
+end_time: 1795497480692
+entry_point_name: ''
+experiment_id: '827729238371926344'
+lifecycle_stage: active
+run_id: 8cc467e6bc06401088f60b60a88691d4
+run_name: nhanes_2007_2018-logistic-regression
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795497431969
+status: 3
+tags: []
+user_id: Lalit

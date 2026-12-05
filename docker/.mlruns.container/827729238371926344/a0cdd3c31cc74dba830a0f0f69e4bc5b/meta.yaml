@@ -1,0 +1,14 @@
+artifact_uri: /mlruns/827729238371926344/a0cdd3c31cc74dba830a0f0f69e4bc5b/artifacts
+end_time: 1795497597979
+entry_point_name: ''
+experiment_id: '827729238371926344'
+lifecycle_stage: active
+run_id: a0cdd3c31cc74dba830a0f0f69e4bc5b
+run_name: nhanes_2007_2018-xgboost
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795497586391
+status: 3
+tags: []
+user_id: Lalit

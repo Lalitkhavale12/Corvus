@@ -46,8 +46,8 @@ def test_native_pipeline_shape(synthetic_nhanes_df):
     df = _native_frame(synthetic_nhanes_df)
     assert_quarantine(df)  # clean training frame passes the gate
     numeric_cols, categorical_cols = get_nhanes_column_lists()
-    assert len(numeric_cols) == 20
-    assert len(categorical_cols) == 3
+    assert len(numeric_cols) == 37
+    assert len(categorical_cols) == 0
     # US-only fields are unfillable outside NHANES and must stay out of the
     # contract once dropped (measured cost was inside noise).
     assert not {"RIDRETH1", "MCQ035"} & set(numeric_cols + categorical_cols)
@@ -81,10 +81,11 @@ def test_engineered_features_derived_inside_pipeline(synthetic_nhanes_df):
 
     # The engineered names reach the numeric block of the ColumnTransformer,
     # and the transform is wider than the raw numeric allow-list. Exact width
-    # is left to the encoder (one-hot arity is fixture-dependent).
+    # depends on one-hot arity: for the all-numeric 2007-2018 dataset there are
+    # no categorical columns to expand, so width equals len(numeric_cols).
     numeric_block = pipe.named_steps["preprocessor"].transformers_[0][2]
     assert set(ENGINEERED_COLS) <= set(numeric_block)
-    assert out.shape[1] > len(numeric_cols)
+    assert out.shape[1] == len(numeric_cols)
 
 
 def test_claim2_native(synthetic_nhanes_df, tmp_mlflow_store, tmp_path):

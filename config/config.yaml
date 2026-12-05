@@ -22,11 +22,11 @@ data:
     "calcium_mgdl", "phosphorus_mgdl", "osmolality_mmolkg", "cholesterol_mgdl",
     "triglycerides_mgdl", "alt_UL", "ast_UL", "alp_UL", "ggt_UL", "ldh_UL",
     "bilirubin_mgdl", "iron_ugdl", "ck_UL", "female", "insured",
-    "race_eth_Mexican American", "race_eth_Non-Hispanic Black",
-    "race_eth_Non-Hispanic White", "race_eth_Other Hispanic",
-    "race_eth_Other/Multiracial", "education_9-11th grade",
-    "education_<9th grade", "education_College graduate",
-    "education_High school/GED", "education_Some college"]
+    "race_eth_Mexican_American", "race_eth_Non_Hispanic_Black",
+    "race_eth_Non_Hispanic_White", "race_eth_Other_Hispanic",
+    "race_eth_Other_Multiracial", "education_9_11th_grade",
+    "education_lt_9th_grade", "education_College_graduate",
+    "education_High_school_GED", "education_Some_college"]
   nhanes_categorical_cols: []
   # No quarantined columns in the new ML file — creatinine/eGFR/ACR were
   # already removed at build time (see nhanes_kidney/README.md).
@@ -78,7 +78,7 @@ api:
   pinned_version: "9"
   # v2 (NHANES-native challenger) serving slot; empty until the human gate
   # promotes a challenger version (D-04). v1 pin above is untouched.
-  v2_pinned_version: ""
+  v2_pinned_version: "21"
   # tracking_uri honors MLFLOW_TRACKING_URI env with mlruns fallback (see
   # scripts/promote_production.py and api/model_loader.py); static default here.
   tracking_uri: "mlruns"

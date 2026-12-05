@@ -1,0 +1,16 @@
+creation_timestamp: 1795497538302
+current_stage: None
+deployment_job_state: null
+description: null
+last_updated_timestamp: 1795497538302
+model_id: m-151d9ad4508c4f5da769f1c66c61e2b7
+name: corvus-ckd
+run_id: 93c9facc62b74ca185fed69927dd580c
+run_link: null
+source: models:/m-151d9ad4508c4f5da769f1c66c61e2b7
+status: READY
+status_message: null
+storage_location: /mlruns/827729238371926344/models/m-151d9ad4508c4f5da769f1c66c61e2b7/artifacts
+user_id: null
+version: 18
+workspace: default

@@ -92,7 +92,7 @@ def test_health_reports_model_version(auth_client):
     assert resp.json() == {
         "status": "ok",
         "model_version": "9",
-        "model_version_v2": "15",
+        "model_version_v2": "21",
     }
 
 
